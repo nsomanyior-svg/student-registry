@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Matricule Registry</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- jsPDF & AutoTable for PDF download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="navbar no-print">
+    <div class="container nav-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🎓</div>
+        <div>
+          <h1 id="headerCourseTitle" class="brand-title">CSC 301 — Student Registry</h1>
+          <p class="brand-subtitle">Matricule &amp; Attendance Collection</p>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="View switcher">
+        <button id="tabStudent" type="button" class="tab-btn active">Student Form</button>
+        <button id="tabLecturer" type="button" class="tab-btn">
+          Lecturer <span id="navCountBadge" class="badge">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="toastContainer" class="toast-container no-print"></div>
+
+    <!-- STUDENT FORM VIEW -->
+    <section id="studentView" class="card form-card">
+      <span id="formCourseBadge" class="pill">CSC 301</span>
+      <h2 id="formHeading">Submit Your Details</h2>
+      <p id="formSubtitle" class="muted">Enter your full name and matricule number exactly as they appear in your student portal.</p>
+
+      <form id="studentForm" novalidate>
+        <div class="field">
+          <label for="studentName">Full Name <span class="required">*</span></label>
+          <input id="studentName" type="text" placeholder="e.g., Amina Ndi" required />
+        </div>
+
+        <div class="field">
+          <label for="studentMatricule">Matricule Number <span class="required">*</span></label>
+          <input id="studentMatricule" type="text" class="mono uppercase" placeholder="e.g., FE24A104" required />
+          <small class="hint">Automatically formatted to uppercase. Each student can only submit once.</small>
+        </div>
+
+        <div id="formError" class="alert alert-error hidden"></div>
+
+        <button id="submitBtn" type="submit" class="btn btn-primary btn-full">Submit Registration</button>
+        <button id="cancelEditBtn" type="button" class="btn btn-secondary btn-full hidden">Cancel Edit</button>
+      </form>
+
+      <!-- Locked Receipt Card (shown after submission) -->
+      <div id="submissionReceipt" class="alert alert-success hidden">
+        <strong>Your Submission is Recorded</strong>
+        <p id="receiptDetails" style="margin-top: 6px;"></p>
+        <button id="editMyEntryBtn" type="button" class="btn btn-secondary btn-sm" style="margin-top: 12px;">
+          Edit My Details
+        </button>
+      </div>
+    </section>
+
+    <!-- LECTURER DASHBOARD VIEW -->
+    <section id="lecturerView" class="hidden">
+      <div class="kpi-grid no-print">
+        <div class="card kpi-card">
+          <span class="kpi-label">Total Students</span>
+          <strong id="kpiTotal" class="kpi-value">0</strong>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Filtered View</span>
+          <strong id="kpiFiltered" class="kpi-value">0</strong>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Course Title</span>
+            <button id="editCourseBtn" type="button" class="link-btn">Edit</button>
+          </div>
+          <strong id="kpiCourse" class="kpi-course">CSC 301 — Student Registry</strong>
+        </div>
+      </div>
+
+      <div id="courseEditorPanel" class="card editor-panel hidden no-print">
+        <label for="courseTitleInput">Course / Registry Title (appears on Form &amp; PDF)</label>
+        <div class="editor-row">
+          <input id="courseTitleInput" type="text" />
+          <button id="saveCourseBtn" type="button" class="btn btn-primary">Save</button>
+          <button id="cancelCourseBtn" type="button" class="btn btn-secondary">Cancel</button>
+        </div>
+      </div>
+
+      <div class="card toolbar no-print">
+        <div class="toolbar-left">
+          <input id="searchInput" type="text" placeholder="Search by name or matricule..." />
+          <select id="sortSelect" aria-label="Sort students">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="matricule">Matricule (A–Z)</option>
+          </select>
+        </div>
+        <div class="toolbar-actions">
+          <button id="exportCsvBtn" type="button" class="btn btn-secondary">Export CSV</button>
+          <button id="clearAllBtn" type="button" class="btn btn-danger-soft">Clear</button>
+          <button id="downloadPdfBtn" type="button" class="btn btn-primary">Download PDF</button>
+        </div>
+      </div>
+
+      <div class="print-only print-header">
+        <h2 id="printTitle">CSC 301 — Student Registry</h2>
+        <p id="printMeta"></p>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-num">#</th>
+                <th>Matricule</th>
+                <th>Full Name</th>
+                <th class="col-action no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody id="studentTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyState" class="empty-state hidden">
+          <p><strong>No student records yet</strong></p>
+          <p class="muted">Students will appear here in real time as they submit the form.</p>
+        </div>
+
+        <div id="paginationBar" class="pagination no-print">
+          <span id="paginationInfo">Showing 0–0 of 0</span>
+          <div class="pagination-controls">
+            <button id="prevPageBtn" type="button" class="btn btn-secondary btn-sm">Previous</button>
+            <span id="pageNumberLabel">Page 1 of 1</span>
+            <button id="nextPageBtn" type="button" class="btn btn-secondary btn-sm">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Confirm Clear Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden no-print">
+    <div class="card modal-box">
+      <h3>Clear all student records?</h3>
+      <p class="muted">This removes all saved entries from the online database. Make sure you downloaded the PDF or CSV first.</p>
+      <div class="modal-actions">
+        <button id="cancelClearBtn" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="confirmClearBtn" type="button" class="btn btn-danger">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lecturer Password Modal -->
+  <div id="passwordModal" class="modal-backdrop hidden no-print">
+    <form id="passwordForm" class="card modal-box" novalidate>
+      <h3>Lecturer Access</h3>
+      <p class="muted">Enter the lecturer password to view and export student records.</p>
+      <div class="field">
+        <label for="lecturerPasswordInput">Password</label>
+        <input id="lecturerPasswordInput" type="password" inputmode="numeric" placeholder="Enter password" required />
+      </div>
+      <div id="passwordError" class="alert alert-error hidden">Incorrect password. Try again.</div>
+      <div class="modal-actions">
+        <button id="cancelPasswordBtn" type="button" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Unlock</button>
+      </div>
+    </form>
+  </div>
+</body>
+</html>
