@@ -32,7 +32,7 @@ const PAGE_SIZE = 50;
 const state = {
   view: 'student',
   lecturerUnlocked: false,
-  courseTitle: 'CSC 301 — Student Registry',
+  courseTitle: 'PAR409 — Research Project in Parasitology',
   students: [],
   initialSyncDone: false,
   myMatricule: null,
@@ -65,6 +65,14 @@ function formatDateToday() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function toTitleCase(str) {
+  return String(str)
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .replace(/(?:^|\s|-|')\S/g, (ch) => ch.toUpperCase());
 }
 
 function showToast(message, type = 'info') {
@@ -147,7 +155,7 @@ function renderStudentFormState() {
     heading.textContent = 'Registration Complete';
     subtitle.textContent = 'Only one submission is allowed per student. If you made a mistake, you can edit your own details below.';
     form.classList.add('hidden');
-    document.getElementById('receiptDetails').textContent = `${myEntry.name} (${myEntry.matricule})`;
+    document.getElementById('receiptDetails').textContent = `${toTitleCase(myEntry.name)} (${myEntry.matricule})`;
     receiptBox.classList.remove('hidden');
   }
 }
@@ -205,7 +213,7 @@ function renderTable() {
     <tr>
       <td class="col-num">${startIdx + idx + 1}</td>
       <td class="mat-cell">${escapeHtml(s.matricule)}</td>
-      <td>${escapeHtml(s.name)}</td>
+      <td>${escapeHtml(toTitleCase(s.name))}</td>
       <td class="col-action no-print">
         <button type="button" class="delete-btn" data-delete-mat="${escapeHtml(s.matricule)}" aria-label="Remove ${escapeHtml(s.name)}">&times;</button>
       </td>
@@ -307,7 +315,7 @@ document.getElementById('passwordForm').addEventListener('submit', (e) => {
 document.getElementById('editMyEntryBtn').addEventListener('click', () => {
   const myEntry = state.students.find((s) => s.matricule === state.myMatricule);
   if (!myEntry) return;
-  document.getElementById('studentName').value = myEntry.name;
+  document.getElementById('studentName').value = toTitleCase(myEntry.name);
   document.getElementById('studentMatricule').value = myEntry.matricule;
   state.isEditingOwn = true;
   renderStudentFormState();
@@ -326,7 +334,7 @@ document.getElementById('studentForm').addEventListener('submit', async (e) => {
   const errorBox = document.getElementById('formError');
   const submitBtn = document.getElementById('submitBtn');
 
-  const name = nameInput.value.trim().replace(/\s+/g, ' ');
+  const name = toTitleCase(nameInput.value);
   const matricule = matInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
 
   errorBox.classList.add('hidden');
@@ -370,7 +378,6 @@ document.getElementById('studentForm').addEventListener('submit', async (e) => {
         transaction.set(newRef, { name, matricule, createdAt: savedCreatedAt });
       });
 
-      // Update local state immediately
       state.students = state.students.filter((s) => s.matricule !== oldMat);
       state.students.push({ name, matricule, createdAt: savedCreatedAt });
       saveMyMatricule(matricule);
@@ -394,7 +401,6 @@ document.getElementById('studentForm').addEventListener('submit', async (e) => {
         transaction.set(ref, { name, matricule, createdAt });
       });
 
-      // Update local state immediately
       state.students.push({ name, matricule, createdAt });
       saveMyMatricule(matricule);
       nameInput.value = '';
@@ -517,7 +523,7 @@ document.getElementById('exportCsvBtn').addEventListener('click', () => {
   if (!rows.length) return showToast('No records to export.', 'error');
   const lines = [
     'No,Matricule,Full Name',
-    ...rows.map((s, idx) => `${idx + 1},"${s.matricule.replace(/"/g, '""')}","${s.name.replace(/"/g, '""')}"`)
+    ...rows.map((s, idx) => `${idx + 1},"${s.matricule.replace(/"/g, '""')}","${toTitleCase(s.name).replace(/"/g, '""')}"`)
   ];
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -545,7 +551,7 @@ document.getElementById('downloadPdfBtn').addEventListener('click', () => {
     docPdf.autoTable({
       startY: 27,
       head: [['#', 'Matricule', 'Full Name']],
-      body: rows.map((s, idx) => [String(idx + 1), s.matricule, s.name]),
+      body: rows.map((s, idx) => [String(idx + 1), s.matricule, toTitleCase(s.name)]),
       styles: { fontSize: 9, cellPadding: 2.4 },
       headStyles: { fillColor: [79, 70, 229], textColor: 255 },
       alternateRowStyles: { fillColor: [248, 250, 252] },

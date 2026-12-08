@@ -175,6 +175,7 @@ body {
 }
 
 input[type="text"],
+input[type="password"],
 select {
   width: 100%;
   padding: 10px 12px;
@@ -186,6 +187,7 @@ select {
 }
 
 input[type="text"]:focus,
+input[type="password"]:focus,
 select:focus {
   outline: 2px solid rgba(79, 70, 229, 0.25);
   border-color: var(--primary);
